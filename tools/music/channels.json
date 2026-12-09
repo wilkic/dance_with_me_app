@@ -46,6 +46,11 @@
     ]
   },
 
+  "hourly": {
+    "about": "Issue #37: the public hourly room. Each clock hour (UTC) the next channel in this list is the open room, for everyone; it closes at the end of its hour.",
+    "rooms": ["morning-coffee", "boom-bap-yard", "kiosk-afternoon", "acid-axis", "two-step", "pressure"]
+  },
+
   "channels": [
     {
       "id": "morning-coffee",

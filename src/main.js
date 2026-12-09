@@ -136,7 +136,8 @@ const music = new RoomMusic({
 });
 if (urlParams.has('debug')) window.dwm = { music, roomState }; // console poking / browser tests
 let lobby = []; // open rooms from the server: [{ name, dancers, bpm }] (bpm: its music's, 0 = none),
-               // then the resident DJs' rooms while they play: [{ name, title, channel: true, dancers, bpm }]
+               // then the music rooms: the hourly one ({ public: true, closes }), and the
+               // resident DJs' while they play: [{ name, title, channel: true, dancers, bpm }]
 let bookings = []; // DJ sets booked ahead (see net/schedule.js), soonest first
 const aiInfo = new Map(); // ai dancer id -> { tag, title, bpm, base, moves, borrowing }
 let libraryClips = null;
@@ -203,7 +204,9 @@ function roomText(r, now = Date.now()) {
   const bpm = r.bpm > 0 ? ` · ${Math.round(r.bpm)} BPM` : '';
   const dj = bookings.some((b) => b.room === r.name && joinable(b, now)) ? ' · DJ set' : '';
   const who = r.channel && !r.dancers ? '' : ` · ${r.dancers} dancing`;
-  return `${r.name}${who}${bpm}${dj}`;
+  // The hourly room says when it closes (then another opens).
+  const till = r.closes ? ` · till ${new Date(r.closes).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '';
+  return `${r.name}${who}${bpm}${till}${dj}`;
 }
 
 /**
@@ -443,8 +446,11 @@ function onServerMessage(msg) {
     renderMusic();
     notice('Music in this room was stopped by the moderator.');
   } else if (msg.type === 'room-ended') {
+    // The room stopped being shared: the hourly room's hour is up, or the
+    // moderator closed it. Back to the main menu to pick another.
+    const why = msg.reason === 'hour' ? `“${msg.title}” is no longer being shared.` : 'This room was closed by the moderator.';
     leaveRoom();
-    notice('This room was closed by the moderator. You’re dancing on your own now.');
+    notice(`${why} From the main menu, please pick a different room or start a new one.`).then(exitToStart);
   } else if (msg.type === 'error' && msg.for === 'invite') {
     forgetInvite();
   } else if (msg.type === 'error' && msg.for === 'join') {
@@ -972,13 +978,13 @@ function confirmPopup(message) {
   });
 }
 
-/** A message with just an OK button (the confirm popup, one button). */
+/** A message with just an OK button (the confirm popup, one button). Resolves when closed. */
 function notice(message) {
   $('confirm-no').classList.add('hidden');
   const yes = $('confirm-yes');
   const label = yes.textContent;
   yes.textContent = 'OK';
-  confirmPopup(message).then(() => {
+  return confirmPopup(message).then(() => {
     $('confirm-no').classList.remove('hidden');
     yes.textContent = label;
   });
