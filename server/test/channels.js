@@ -28,7 +28,8 @@ writeFileSync(join(dir, 'credits.html'), '<h1>credits</h1>');
 writeFileSync(join(dir, 'secret.txt'), 'no');
 writeFileSync(join(dir, 'channels.json'), JSON.stringify({
   channels: [
-    { id: 'slow', name: 'Slow One', bpm: [70, 90], seconds: 300, tracks: [{ file: 'slow/a.opus', sec: 100, bpm: 80 }, { file: 'slow/b.opus', sec: 200, bpm: 88 }] },
+    { id: 'slow', name: 'Slow One', bpm: [70, 90], seconds: 300, tracks: [{ file: 'slow/a.opus', sec: 100, bpm: 80 },
+      { file: 'slow/b.opus', sec: 200, bpm: 88, title: 'Bee', artist: 'Someone', feat: 'Guest', licence: 'CC BY', licenceUrl: 'https://cc/by', page: 'https://ccmixter.org/files/x/1' }] },
     { id: 'fast', name: 'Fast One', bpm: [160, 178], seconds: 60, tracks: [{ file: 'fast/c.opus', sec: 60, bpm: 170 }],
       daily: { at: '10:00', minutes: 120, tz: 'Europe/Brussels' }, setInfo: 'Fast all day.', bio: 'Resident.',
       set: { tracks: [{ file: 'slow/a.opus', sec: 1000, bpm: 126 }, { file: 'slow/b.opus', sec: 3000, bpm: 130 }] } },
@@ -52,6 +53,9 @@ await test('the clock: the playlist loops from the epoch, the same answer for ev
   assert.equal(ch.at('slow', epoch + 7 * loop + 99_999).track.file, 'slow/a.opus');
   const m = ch.music('slow', t);
   assert.deepEqual([m.label, m.channel, m.bpm, m.src, m.next, m.now], ['Slow One', 'slow', 88, '/music/slow/b.opus', '/music/slow/a.opus', t]);
+  // The now-playing credit (#38): only for a track that has one.
+  assert.deepEqual(m.credit, { title: 'Bee', artist: 'Someone', feat: 'Guest', licence: 'CC BY', licenceUrl: 'https://cc/by', page: 'https://ccmixter.org/files/x/1' });
+  assert.equal(ch.music('slow', epoch + 7 * loop + 10).credit, undefined);
   assert.equal(ch.at('nope'), null);
   assert.equal(new Channels(join(dir, 'missing')).list.length, 0);
 });

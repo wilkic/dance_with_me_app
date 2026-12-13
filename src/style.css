@@ -267,28 +267,45 @@ button.danger {
 }
 .icon-btn svg .thin { stroke-width: 1.4; }
 .icon-btn svg .dot { fill: currentColor; stroke: none; }
-.guest-slider {
-  display: grid;
-  grid-template-columns: auto 1fr 8.5rem;
-  align-items: center;
-  gap: 0.7rem;
+/* Guests: the two at the back are fainter; a count in the corner. */
+#btn-guests { position: relative; }
+#btn-guests svg { width: 1.45rem; height: 1.45rem; }
+#btn-guests svg .back { opacity: 0.6; }
+#btn-guests[aria-expanded="true"] { border-color: #b84ce7; color: #fff; }
+.badge {
+  position: absolute; right: -0.25rem; bottom: -0.2rem;
+  min-width: 0.95rem; height: 0.95rem; padding: 0 0.2rem; border-radius: 999px;
+  background: #b84ce7; color: #fff; font-size: 0.6rem; line-height: 0.95rem; text-align: center;
+  pointer-events: none;
+}
+.badge.none { background: #445; color: #aab; }
+.menu-note { margin: -0.6rem 0 0; font-size: 0.75rem; color: #889; min-height: 0; }
+.menu-note:empty { display: none; }
+
+/* Now playing (issue #38): one line under the buttons. Runs like a ticker
+   when it doesn't fit; a touch or hover holds it still. */
+.np {
   width: 100%;
-  padding: 0.45rem 1rem;
+  padding: 0.3rem 0.9rem;
   border-radius: 999px;
   background: rgba(10, 10, 20, 0.6);
   backdrop-filter: blur(6px);
-  font-size: 0.85rem;
-  color: #aab;
+  font-size: 0.8rem;
+  color: #ccd;
   pointer-events: auto;
 }
-.guest-slider input { width: 100%; accent-color: #b84ce7; touch-action: manipulation; }
-.guests-btn {
-  padding: 0.3rem 0.7rem;
-  font-size: 0.85rem;
-  color: #dde;
-  backdrop-filter: none;
-}
-.guests-btn[aria-expanded="true"] { border-color: #b84ce7; color: #fff; }
+.np-run { overflow: hidden; white-space: nowrap; text-align: center; }
+.np-run > span { display: inline-block; }
+.np-run.running { text-align: left; mask-image: linear-gradient(90deg, transparent, #000 1rem, #000 calc(100% - 1rem), transparent); }
+.np-run.running > span { animation: np-run var(--np-dur, 15s) linear infinite; }
+.np-run.running:hover > span, .np-run.running:active > span { animation-play-state: paused; }
+@keyframes np-run { to { transform: translateX(-50%); } }
+.np .gap { display: inline-block; width: 3rem; }
+.np a { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: #b84ce7; }
+.np .feat { font-style: italic; color: #aab; }
+.np .lic { color: #9fa8ff; text-decoration-color: #556; font-weight: 400; }
+.np input { width: 100%; background: none; border: none; color: #fff; font: inherit; outline: none; padding: 0; }
+.np input::placeholder { color: #889; }
 /* A short list that drops from a button (the figure styles). */
 .drop {
   position: absolute;
@@ -310,7 +327,6 @@ button.danger {
 .drop .bg-colour input { width: 2.4rem; height: 1.8rem; padding: 0; border: 1px solid #445; border-radius: 6px; background: none; }
 .drop hr { width: 100%; margin: 0.1rem 0; border: 0; border-top: 1px solid #334; }
 .drop button.on { border-color: #b84ce7; color: #fff; background: rgba(108, 92, 231, 0.35); }
-.guest-slider span { text-align: left; color: #9fa8ff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .menu-title {
   font-size: 0.78rem;
   letter-spacing: 0.12em;

@@ -1,6 +1,6 @@
 /**
  * The invite link: https://dance.wilkinscoffee.be/#invite=KEY shows the
- * private resident rooms (Free Mixter Mix, Wilkins-Mix). The key moves from
+ * private resident rooms (Free Mixter Mix, DJ Ilkins Mix). The key moves from
  * the address into this browser (so a home-screen shortcut keeps it) and is
  * sent to the dance server on every connect: { type: 'invite', key }.
  * Shared by the app, /schedule and the dance floor (same origin, same key).

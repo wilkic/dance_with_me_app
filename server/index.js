@@ -38,8 +38,10 @@
  * Music channels (channels.js): standing rooms named after a channel id,
  * always listed in 'rooms' (with channel: true, title, bpm), with no host.
  * Their 'room' messages carry music { label, channel, bpm, src, start, sec,
- * next, now }: the phones fetch src (GET /music/… on this port) and play it
+ * next, credit, now }: the phones fetch src (GET /music/… on this port) and play it
  * from (their clock lined up with now) - start. The room's tempo is bpm.
+ * credit = { title, artist, feat?, licence, licenceUrl, page }: the
+ * now-playing strip under the buttons (issue #38).
  *   → { type: 'music-stopped' }                   host: an admin stopped your room's music
  * The hourly room (issue #37) is a public channel: listed for everyone
  * (with public: true and closes: ms), its music carries closes too, and at
@@ -56,6 +58,8 @@
  *   ← { type: 'guests', ai, aspect, variation }   how many AI dancers I want (only with music)
  *   ← { type: 'room-music', on, label }           host: music to the room started/stopped
  *   ← { type: 'booth', on }                       host: share your booth (the DJ at the back) or not
+ *   ← { type: 'room-credit', text }               host: what's playing, typed by the DJ (optional, #38);
+ *                                                 rides along as music.credit = { text } while music plays
  *   ← { type: 'rtc', to, data }                   WebRTC signalling, relayed host ↔ member only
  *   ← { type: 'music', t0, hz, e }                onset envelope (beat numbers, never sound) of the
  *                                                 music this phone plays or hears: the room's, or
@@ -178,7 +182,7 @@ export function startServer({
   home = process.env.HOME_ROOM && process.env.HOME_KEY ? { room: process.env.HOME_ROOM, key: process.env.HOME_KEY } : null,
   // Approves DJ bookings; null = read or create server/data/admin-key.
   adminKey = null,
-  // Shows the private resident rooms (Free Mixter Mix, Wilkins-Mix): only
+  // Shows the private resident rooms (Free Mixter Mix, DJ Ilkins Mix): only
   // phones that sent it see them and may join; null = server/data/invite-key.
   inviteKey = null,
   // Music channels (channels.js): a folder with channels.json and the music;
@@ -272,13 +276,20 @@ export function startServer({
   };
   const hostOf = (name) => rooms.members(name).find((m) => isHost(m, name)) ?? null;
   const roomMusic = new Map(); // room name -> { label } while its host plays music
+  const roomCredit = new Map(); // room name -> what the DJ says is playing (optional, #38)
   const musicOf = (name) => {
     if (channels.has(name)) return silenced.has(name) ? null : channels.music(name);
     const live = whip.liveIn(name);
     if (live) return live; // an OBS stream beats anything the host's phone plays
     const m = roomMusic.get(name);
-    if (m && !hostOf(name)) roomMusic.delete(name); // host left: the music stopped with them
+    if (m && !hostOf(name)) { roomMusic.delete(name); roomCredit.delete(name); } // host left: the music stopped with them
     return roomMusic.get(name) ?? null;
+  };
+  // The room's music with the DJ's own now-playing line, if they typed one.
+  const musicWithCredit = (name) => {
+    const m = musicOf(name);
+    const text = roomCredit.get(name);
+    return m && !m.channel && text ? { ...m, credit: { text } } : m;
   };
   // Share your booth: while the host plays music, the others see them small
   // at the back of their room (src/avatar/booth.js). On unless the host
@@ -417,7 +428,7 @@ export function startServer({
     if (!members.length) return;
     const bpm = roomBpm(name);
     const host = hostOf(name);
-    const music = musicOf(name);
+    const music = musicWithCredit(name);
     for (const s of members) {
       send(s, {
         type: 'room',
@@ -639,10 +650,16 @@ export function startServer({
           }
           if (msg.on && !roomMusic.has(s.room)) stats.count('music');
           if (msg.on) roomMusic.set(s.room, { label: String(msg.label ?? '').slice(0, 80) });
-          else roomMusic.delete(s.room);
+          else { roomMusic.delete(s.room); roomCredit.delete(s.room); }
           log(`♪ ${id} ${msg.on ? `plays music to room ${s.room}` : `stopped the music in room ${s.room}`}`);
           broadcastRoom(s.room);
           broadcastLiveRooms();
+        } else if (msg.type === 'room-credit') {
+          if (!isHost(s) || channels.has(s.room)) return;
+          const text = String(msg.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+          if (text) roomCredit.set(s.room, text);
+          else roomCredit.delete(s.room);
+          broadcastRoom(s.room);
         } else if (msg.type === 'booth') {
           if (!isHost(s)) return;
           boothPref.set(s.room, !!msg.on);
