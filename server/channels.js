@@ -139,8 +139,9 @@ export class Channels {
   }
 
   /**
-   * The room's music, as the 'room' message carries it: the channel's name
-   * (no song titles anywhere) and what to play, from where.
+   * The room's music, as the 'room' message carries it: the channel's name,
+   * what to play, from where, and the track's credit for the now-playing
+   * strip (issue #38: here we know the track, and CC BY asks for credit).
    */
   music(id, t = Date.now()) {
     const c = this.byId.get(id) ?? this.hourlyById.get(id);
@@ -155,6 +156,7 @@ export class Channels {
       start: now.start,
       sec: now.track.sec,
       next: `/music/${now.next.file}`,
+      ...(now.track.title ? { credit: credit(now.track) } : {}),
       now: t, // the server's clock, so phones can line up with it
     };
   }
@@ -230,6 +232,13 @@ export class Channels {
     if (req.method === 'HEAD') res.end(); else createReadStream(file).pipe(res);
     return true;
   }
+}
+
+/** A track's credit: title, artist, featuring, licence and its ccMixter page. */
+function credit(t) {
+  const c = { title: t.title, artist: t.artist ?? '' };
+  for (const k of ['feat', 'licence', 'licenceUrl', 'page']) if (t[k]) c[k] = t[k];
+  return c;
 }
 
 /**

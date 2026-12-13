@@ -23,7 +23,7 @@
   },
 
   "residents": {
-    "about": "What the dance server plays: rooms held by a resident DJ, always playing. The first, Free Mixter Mix, is the open room: a 24-hour daily set of every track we have (no from/genres = all); it stays. Others may come and go; Wilkins-Mix plays only during its daily set (setOnly) and is an ordinary room the rest of the day. publish.mjs builds only these; the channels below are the pools the tracks come from (ccmixter-shortlist.mjs).",
+    "about": "What the dance server plays: rooms held by a resident DJ, always playing. The first, Free Mixter Mix, is the open room: a 24-hour daily set of every track we have (no from/genres = all); it stays. Others may come and go; DJ Ilkins Mix plays only during its daily set (setOnly) and is an ordinary room the rest of the day. publish.mjs builds only these; the channels below are the pools the tracks come from (ccmixter-shortlist.mjs).",
     "list": [
       {
         "id": "free-mixter-all-day",
@@ -33,15 +33,15 @@
         "bio": "The first resident selector of Dance With Me, and the one that stays. Other residents may come and go with their own daily sets; this room is booked every day, all day long. Music credits are in the room menu."
       },
       {
-        "id": "wilkins-mix",
-        "dj": "Wilkins-Mix",
+        "id": "dj-ilkins-mix",
+        "dj": "DJ Ilkins Mix",
         "setOnly": true,
         "from": ["acid-axis", "kiosk-afternoon"],
         "genres": ["acid", "303", "acid_house", "tb303", "techno", "electro", "minimal", "detroit"],
         "bpm": [120, 134],
         "daily": { "at": "10:00", "minutes": 120, "tz": "Europe/Brussels" },
-        "setInfo": "Acid lines, 303 squelch, minimal and electro at 120 to 134 BPM. Every day, two hours. The rest of the day, Free Mixter Mix plays the whole collection.",
-        "bio": "The house selector of Dance With Me: Creative Commons acid and techno picked by ear for moving to. Music credits are in the room menu."
+        "setInfo": "Acid lines, 303 squelch, minimal and electro at 120 to 134 BPM, mixed by an AI in training to be a free DJ. Every day, two hours. The rest of the day, Free Mixter Mix plays the whole collection.",
+        "bio": "The mix comes from an AI that Chris is training to be a free DJ. For now its set is Creative Commons acid and techno, picked by ear for moving to. The track playing is credited under the buttons; all music credits are in the room menu."
       }
     ]
   },

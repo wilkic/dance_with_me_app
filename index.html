@@ -73,6 +73,11 @@
           <button id="btn-figure" class="icon-btn" title="How dancers are drawn" aria-label="Figure style">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="dot" cx="12" cy="4.8" r="2.3"/><path d="M12 7.5V15M4 10h16M12 15l-4.5 6.5M12 15l4.5 6.5"/></svg>
           </button>
+          <!-- Guests: three stick figures, two at the back. Opens the guest settings under the bar. -->
+          <button id="btn-guests" class="icon-btn" title="Guests" aria-label="Guests" aria-expanded="false" aria-controls="menu-panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><g class="thin back"><circle cx="5" cy="3.6" r="1.5"/><path d="M5 5.1V10M2.3 7h5.4M5 10l-1.9 3M5 10l1.9 3"/><circle cx="19" cy="3.6" r="1.5"/><path d="M19 5.1V10M16.3 7h5.4M19 10l-1.9 3M19 10l1.9 3"/></g><circle class="dot" cx="12" cy="9.2" r="1.9"/><path d="M12 11.3V17M7.6 13.4h8.8M12 17l-3.2 4.6M12 17l3.2 4.6"/></svg>
+            <span id="guests-badge" class="badge">1</span>
+          </button>
           <button id="btn-torso" class="icon-btn" title="Torso: a single line (1D) or shoulders and hips (2D)">1D</button>
           <!-- One clip per ● → ■. Works with a dance key (?ai=KEY; a tap without one
                offers a key), and on a server with a record button (dance-home.sh).
@@ -92,13 +97,19 @@
         <button id="btn-exit" class="icon-btn exit-btn" title="Exit to start" aria-label="Exit to start">&#10005;</button>
       </div>
       <div class="dance-controls">
-        <div class="guest-slider">
-          <!-- Opens the guest settings under the bar. -->
-          <button id="btn-guests" class="guests-btn" aria-expanded="false" aria-controls="menu-panel">Guests &#9662;</button>
-          <input type="range" id="sl-guests" min="0" max="3" step="1" value="1" aria-label="Guests" />
-          <span id="val-guests">1 guest</span>
+        <!-- Now playing (issue #38), under the buttons: the track's credit in the
+             music rooms, or what the DJ typed; the host types it here (optional). -->
+        <div id="now-playing" class="np hidden" aria-live="polite">
+          <div class="np-run"><span id="np-text"></span></div>
+          <input id="np-input" class="hidden" maxlength="140" enterkeyhint="done" placeholder="♪ Now playing (optional): title — artist" aria-label="Now playing, shown to your room" />
         </div>
         <div id="menu-panel" class="menu hidden">
+          <div class="menu-row">
+            <label for="sl-guests">Guests</label>
+            <input type="range" id="sl-guests" min="0" max="3" step="1" value="1" />
+            <span id="val-guests">1</span>
+          </div>
+          <p id="guests-next" class="menu-note"></p>
           <div class="menu-row">
             <label for="sl-spacing" title="A new guest phases in this often">Time between guests</label>
             <input type="range" id="sl-spacing" min="5" max="120" step="5" value="15" />

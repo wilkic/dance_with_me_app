@@ -915,6 +915,71 @@ function renderMusic() {
   const label = roomState.music && (!roomState.host || roomState.music.live) ? roomState.music.label : '';
   hud.textContent = label ? `♫ ${label}` : '';
   hud.classList.toggle('hidden', !label);
+  renderNowPlaying();
+}
+
+/**
+ * The now-playing strip under the buttons (issue #38). In the music rooms
+ * the server sends each track's credit (title → its ccMixter page, artist,
+ * featuring, licence); in a DJ's room, whatever the DJ typed (optional).
+ * The host types it in the strip while their music plays. Runs like a
+ * ticker when it doesn't fit.
+ */
+let npShown = '';
+function renderNowPlaying() {
+  const box = $('now-playing');
+  const m = roomState.name ? roomState.music : null;
+  const cr = m?.credit;
+  const types = !!roomState.name && roomState.host && !m?.channel && (music.state.hosting || !!m?.live);
+  const input = $('np-input');
+  input.classList.toggle('hidden', !types);
+  if (types && document.activeElement !== input) input.value = cr?.text ?? '';
+  box.classList.toggle('hidden', !types && !cr);
+  const key = types || !cr ? '' : JSON.stringify(cr);
+  const run = box.querySelector('.np-run');
+  run.classList.toggle('hidden', !key);
+  if (key === npShown) return;
+  npShown = key;
+  run.classList.remove('running');
+  $('np-text').replaceChildren(...(key ? creditNodes(cr) : []));
+  fitNowPlaying();
+}
+
+/**
+ * Too long for the strip: two copies side by side, sliding by one. Again
+ * whenever the strip changes size (it's measured 0 wide while the dance
+ * screen is still hidden, and phones rotate).
+ */
+function fitNowPlaying() {
+  const run = $('now-playing').querySelector('.np-run');
+  const span = $('np-text');
+  if (!npShown || !run.clientWidth) return;
+  const cr = JSON.parse(npShown);
+  run.classList.remove('running');
+  span.replaceChildren(...creditNodes(cr));
+  const w = span.scrollWidth;
+  if (w <= run.clientWidth) return;
+  span.append(Object.assign(document.createElement('span'), { className: 'gap' }), ...creditNodes(cr));
+  run.style.setProperty('--np-dur', `${Math.round((w + 48) / 35)}s`);
+  run.classList.add('running');
+}
+let npWidth = 0;
+new ResizeObserver(([e]) => {
+  const w = Math.round(e.contentRect.width);
+  if (w !== npWidth) { npWidth = w; fitNowPlaying(); }
+}).observe(document.querySelector('#now-playing .np-run'));
+
+function creditNodes(cr) {
+  const a = (text, href, cls) => {
+    if (!href) return document.createTextNode(text);
+    return Object.assign(document.createElement('a'), { textContent: text, href, target: '_blank', rel: 'noopener', className: cls ?? '' });
+  };
+  if (cr.text) return [document.createTextNode(`♪ ${cr.text}`)];
+  const out = [document.createTextNode('♪ '), a(cr.title, cr.page)];
+  if (cr.artist) out.push(document.createTextNode(` — ${cr.artist}`));
+  if (cr.feat) out.push(Object.assign(document.createElement('span'), { className: 'feat', textContent: ` featuring ${cr.feat}` }));
+  if (cr.licence) out.push(document.createTextNode(' · '), a(cr.licence, cr.licenceUrl, 'lic'));
+  return out;
 }
 
 function openMusicSheet() {
@@ -1035,7 +1100,7 @@ async function captureRoom() {
   fpsEma = 0;
   lastFrameT = 0;
   showScreen('dance');
-  renderMusic(); // ♫ Play music above the Guests bar, solo too
+  renderMusic(); // ♫ Play music in the top row, solo too
   resetGuests();
   danceStartedAt = performance.now();
   planGuests();
@@ -1113,13 +1178,16 @@ function resetGuests() {
   danceStartedAt = performance.now();
 }
 
-/** Bottom-of-screen guest slider: count, plus when the next seat opens. */
+/** The guests button's count, the slider's value and when the next seat opens. */
 function renderGuestSlider() {
   const n = guestCfg.count;
-  const label = n === 0 ? 'no guests' : n === 1 ? '1 guest' : `${n} guests`;
+  $('val-guests').textContent = n === 0 ? 'none' : String(n);
+  const badge = $('guests-badge');
+  badge.textContent = String(n);
+  badge.classList.toggle('none', n === 0);
+  $('btn-guests').title = n === 0 ? 'Guests: none' : n === 1 ? 'Guests: 1' : `Guests: ${n}`;
   const s = Math.ceil((guestPlan.opensIn ?? 0) / 1000);
-  const next = mode === 'dance' && s > 0 ? ` · next in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
-  $('val-guests').textContent = label + next;
+  $('guests-next').textContent = mode === 'dance' && s > 0 ? `Next guest in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
 }
 
 // The pose engine and model download while the start screen is up (and
@@ -1292,6 +1360,9 @@ $('btn-guests').addEventListener('click', () => {
   $('bg-menu').classList.add('hidden');
   showGuestSettings($('menu-panel').classList.contains('hidden'));
 });
+// The host's now-playing line: sent when they finish typing (Enter or leaving the box).
+$('np-input').addEventListener('change', (e) => serverLink?.sendJSON({ type: 'room-credit', text: e.target.value }));
+$('np-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
 // A tap on the dance floor only closes what's open; it opens nothing.
 stage.addEventListener('click', () => {
   showGuestSettings(false);

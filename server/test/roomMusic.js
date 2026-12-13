@@ -61,6 +61,20 @@ await test('the creator is the host; joiners are not; only the host starts music
   assert.equal(room.host, a.id);
   assert.equal(room.members.find((x) => x.host).id, a.id);
 
+  // The DJ's own now-playing line (#38): host only, rides along with the music.
+  sendTo(b, { type: 'room-credit', text: 'not mine' });
+  await quiet(b, (m) => m.type === 'room' && m.music?.credit);
+  sendTo(a, { type: 'room-credit', text: '  Track   One — Me ' });
+  assert.deepEqual((await next(b, (m) => m.type === 'room' && m.music?.credit)).music.credit, { text: 'Track One — Me' });
+  sendTo(a, { type: 'room-credit', text: '' });
+  await next(b, (m) => m.type === 'room' && m.music && !m.music.credit);
+  sendTo(a, { type: 'room-credit', text: 'Again' });
+  await next(b, (m) => m.type === 'room' && m.music?.credit?.text === 'Again');
+  sendTo(a, { type: 'room-music', on: false });
+  await next(b, (m) => m.type === 'room' && !m.music);
+  sendTo(a, { type: 'room-music', on: true, label: 'mix.mp3' });
+  assert.equal((await next(b, (m) => m.type === 'room' && m.music)).music.credit, undefined); // stopping cleared it
+
   // Signalling: host ↔ member both ways; member ↔ member never.
   sendTo(a, { type: 'rtc', to: b.id, data: { sdp: 'offer' } });
   assert.deepEqual((await next(b, (m) => m.type === 'rtc')).data, { sdp: 'offer' });

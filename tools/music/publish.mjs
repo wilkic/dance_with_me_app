@@ -10,7 +10,7 @@
  *                      seconds, tracks: [{ file, sec, bpm }],   ← all day: every track
  *                      set: { seconds, tracks } }]              ← during the daily set
  *                   — the residents (see channels.json)
- *                   — no titles: the dance view shows the channel and its BPM only
+ *                   — with each track's credit, for the room's now-playing strip (#38)
  *   credits.html    every track's artist, title, licence and ccMixter page (CC BY asks for this)
  *
  * Playlist order is a fixed shuffle per channel that keeps the same genre
@@ -51,7 +51,22 @@ function mixOrder(tracks, seed) {
 
 // Every channel's playlist: a pool of tracks the residents play from.
 const pools = conf.channels.map((c) => ({ ...c, tracks: mixOrder(manifest.filter((t) => t.ch === c.id), c.id) })).filter((c) => c.tracks.length);
-const entry = (t) => ({ file: t.opus, sec: t.sec, bpm: t.felt });
+// "featuring" is only in the shortlists (ccmixter-shortlist.mjs), by track id.
+const featuring = new Map();
+for (const f of ['shortlist.json', 'shortlist-nc.json']) {
+  const path = join(HERE, 'out', f);
+  if (!existsSync(path)) continue;
+  const list = JSON.parse(readFileSync(path, 'utf8'));
+  for (const c of Array.isArray(list) ? list : Object.values(list).find(Array.isArray) ?? []) {
+    for (const t of c.tracks ?? []) if (t.featuring) featuring.set(t.id, t.featuring);
+  }
+}
+// Each track carries its credit: the room's now-playing strip shows it (issue #38).
+const entry = (t) => ({
+  file: t.opus, sec: t.sec, bpm: t.felt,
+  title: t.title, artist: t.artist, ...(featuring.get(t.id) ? { feat: featuring.get(t.id) } : {}),
+  licence: t.licence, licenceUrl: t.licenceUrl, page: t.page,
+});
 const total = (list) => list.reduce((a, t) => a + t.sec, 0);
 
 // Only residents are published: a room with a resident DJ and a daily set.
@@ -60,7 +75,7 @@ const total = (list) => list.reduce((a, t) => a + t.sec, 0);
 // plays the set: tracks from its pools by genre and tempo, from the top.
 // A resident's set: tracks from its pools by genre and tempo, or every
 // track when it names none (Free Mixter Mix, a 24-hour daily set). A
-// `setOnly` resident (Wilkins-Mix) plays nothing outside its set.
+// `setOnly` resident (DJ Ilkins Mix) plays nothing outside its set.
 const residents = conf.residents.list.map((r) => {
   const all = pools.flatMap((c) => c.tracks);
   const picked = r.from ? all.filter((t) => r.from.includes(t.ch) && r.genres.includes(t.genre) && t.felt >= r.bpm[0] && t.felt <= r.bpm[1]) : all;
