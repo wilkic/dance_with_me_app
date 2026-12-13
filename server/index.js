@@ -41,6 +41,11 @@
  * next, now }: the phones fetch src (GET /music/… on this port) and play it
  * from (their clock lined up with now) - start. The room's tempo is bpm.
  *   → { type: 'music-stopped' }                   host: an admin stopped your room's music
+ * The hourly room (issue #37) is a public channel: listed for everyone
+ * (with public: true and closes: ms), its music carries closes too, and at
+ * the end of its hour everyone in it goes back to solo (the phone: to the
+ * main menu, to pick another room):
+ *   → { type: 'room-ended', reason: 'hour', title }
  *   → { type: 'room-ended' }                      an admin closed your room (you're solo now)
  *   → { type: 'error', error, for }               e.g. for: 'book' — why it was refused
  *
@@ -214,6 +219,8 @@ export function startServer({
   const channels = new Channels(musicDir ?? '', { log });
   // Resident DJs: each channel with a daily slot is on the schedule every day.
   schedule.residents = (t) => channels.residentSets(t);
+  // The hourly room's names can't be booked either.
+  schedule.reservedName = (name) => (channels.hourlyById.has(name) ? channels.hourlyById.get(name).name : null);
   schedule.prune();
 
   const send = (s, msg) => {
@@ -301,6 +308,26 @@ export function startServer({
   // Acting on reports (see /terms/): an admin can silence a room (no music
   // until it closes) or end it (everyone back to solo; the name stays
   // closed for ENDED_ROOM_MS so it can't simply be reopened).
+  // The hourly room closes at the end of its hour: everyone in it back to
+  // solo (the scan checks; see hourlyTick).
+  let hourlyOn = channels.hourlyRoom();
+  const hourlyTick = (t = Date.now()) => {
+    const on = channels.hourlyRoom(t);
+    if (on === hourlyOn) return;
+    const old = hourlyOn;
+    hourlyOn = on;
+    const members = old ? rooms.members(old) : [];
+    if (members.length) {
+      const title = channels.hourlyById.get(old)?.name ?? old;
+      for (const m of members) {
+        rooms.leave(m);
+        send(m, { type: 'room-ended', reason: 'hour', title });
+      }
+      log(`⏱ hourly room ${old} closed (${members.length} dancing), ${on} opens`);
+    }
+    if (old) silenced.delete(old);
+    broadcastLobby();
+  };
   const silenced = new Set();   // room names
   const endedRooms = new Map(); // room name -> closed until (ms)
   const roomClosed = (name) => (endedRooms.get(name) ?? 0) > Date.now();
@@ -308,8 +335,8 @@ export function startServer({
   // Lobby: every open room with how many are dancing and its tempo, so the
   // start screen can list rooms to join. Sent to everyone on connect, on
   // every scan, and immediately when any room's membership changes.
-  // Music channels are always listed, in their tempo order, open or not.
-  // Private rooms (the residents') only for invited sessions.
+  // Music channels are always listed, open or not: the hourly room for
+  // everyone, the private ones (the residents') only for invited sessions.
   const lobby = (open = false) => ({
     type: 'rooms',
     rooms: [
@@ -317,7 +344,8 @@ export function startServer({
         .filter((name) => !channels.has(name) && (open || !isPrivate(name)))
         .map((name) => ({ name, dancers: rooms.members(name).length, bpm: roomBpm(name) }))
         .sort((a, b) => b.dancers - a.dancers || a.name.localeCompare(b.name)),
-      ...(open ? channels.lobby().map((c) => ({ ...c, channel: true, dancers: rooms.members(c.name).length, bpm: silenced.has(c.name) ? 0 : c.bpm })) : []),
+      ...channels.lobby().filter((c) => open || c.public)
+        .map((c) => ({ ...c, channel: true, dancers: rooms.members(c.name).length, bpm: silenced.has(c.name) ? 0 : c.bpm })),
     ],
   });
   const lobbyFor = (s) => lobby(invited(s));
@@ -584,6 +612,10 @@ export function startServer({
           if (isPrivate(normalizeRoomName(msg.room)) && !invited(s)) {
             return send(s, { type: 'error', for: 'join', error: 'That room is private. Ask for an invite link.' });
           }
+          if (channels.reserved(normalizeRoomName(msg.room))) {
+            const on = channels.hourlyAt();
+            return send(s, { type: 'error', for: 'join', error: `That room isn’t open this hour. Now playing: ${on.c.name}.` });
+          }
           if (roomClosed(normalizeRoomName(msg.room))) {
             return send(s, { type: 'error', for: 'join', error: 'That room was closed. Try another one.' });
           }
@@ -803,6 +835,7 @@ export function startServer({
       send(s, { type: 'tempo', bpm: m.bpm, confidence: m.confidence });
       if (dancing(s)) s.rec?.tempo({ t: s.lastFrameT, musicBpm: m.bpm, musicConfidence: m.confidence });
     }
+    hourlyTick();
     broadcastLobby();
     if (schedule.prune()) broadcastSchedule();
     for (const name of silenced) if (!rooms.members(name).length) silenced.delete(name);
@@ -831,7 +864,7 @@ export function startServer({
   };
   wss.on('close', () => { clearInterval(timer); clearInterval(aiTimer); clearInterval(heartbeat); });
 
-  return { wss, http, whip, sessions, rooms, schedule, stats, library: lib, close, get port() { return wss.address().port; } };
+  return { wss, http, whip, sessions, rooms, schedule, stats, library: lib, close, hourlyTick, get port() { return wss.address().port; } };
 }
 
 // Run directly: node index.js [port]

@@ -18,11 +18,20 @@
  * ordinary room (anyone can open it and host). Nothing runs while nobody listens: the
  * phones in the room fetch the audio themselves, and the server only says
  * which file and where in it. The room's tempo is the track's known BPM.
+ *
+ * The hourly room (issue #37): channels.json's `hourly` list
+ *   [{ id, name, story, seconds, tracks }]
+ * takes turns, one per clock hour (from EPOCH, in list order), as a public
+ * room anyone can join. At the end of its hour the room closes (index.js
+ * sends its dancers back to solo) and the next one opens; outside its hour
+ * a name is reserved, not an ordinary room. Each time a channel comes round
+ * it carries on about an hour further into its playlist.
  */
 import { readFileSync, statSync, createReadStream, existsSync } from 'node:fs';
 import { join, normalize, extname, sep } from 'node:path';
 
 const EPOCH = Date.UTC(2026, 0, 1);
+const HOUR_MS = 3_600_000;
 const TYPES = { '.opus': 'audio/ogg', '.ogg': 'audio/ogg', '.html': 'text/html; charset=utf-8', '.json': 'application/json' };
 
 export class Channels {
@@ -30,10 +39,16 @@ export class Channels {
   constructor(dir, { log = () => {} } = {}) {
     this.dir = dir;
     this.list = [];
+    this.hourly = [];
     try {
       const file = join(dir, 'channels.json');
       if (existsSync(file)) {
-        this.list = JSON.parse(readFileSync(file, 'utf8')).channels
+        const conf = JSON.parse(readFileSync(file, 'utf8'));
+        this.hourly = (conf.hourly ?? [])
+          .filter((c) => c.tracks?.length)
+          .map((c) => ({ ...c, ms: c.tracks.reduce((a, t) => a + t.sec * 1000, 0) }))
+          .filter((c) => c.ms > 0);
+        this.list = (conf.channels ?? [])
           .filter((c) => c.tracks?.length && c.seconds > 0)
           .map((c) => ({
             ...c,
@@ -42,8 +57,32 @@ export class Channels {
           }));
       }
     } catch (e) { log(`channels: can't read ${dir}/channels.json (${e.message})`); }
-    this.byId = new Map(this.list.map((c) => [c.id, c]));
+    this.byId = new Map(this.list.map((c) => [c.id, c])); // the residents
+    this.hourlyById = new Map(this.hourly.map((c) => [c.id, c]));
     if (this.list.length) log(`channels: ${this.list.map((c) => `${c.id} (${c.tracks.length})`).join(', ')}`);
+    if (this.hourly.length) log(`hourly room: ${this.hourly.map((c) => `${c.id} (${c.tracks.length})`).join(', ')}`);
+  }
+
+  /**
+   * The hourly room on at time t: { c, start, end, round } (round: how
+   * many times this channel came round before), or null without any.
+   */
+  hourlyAt(t = Date.now()) {
+    const n = this.hourly.length;
+    if (!n) return null;
+    const h = Math.floor((t - EPOCH) / HOUR_MS);
+    const start = EPOCH + h * HOUR_MS;
+    return { c: this.hourly[((h % n) + n) % n], start, end: start + HOUR_MS, round: Math.floor(h / n) };
+  }
+
+  /** The hourly room's name at time t, or null. */
+  hourlyRoom(t = Date.now()) {
+    return this.hourlyAt(t)?.c.id ?? null;
+  }
+
+  /** Is `id` an hourly room's name that isn't on at time t (so no one may open it)? */
+  reserved(id, t = Date.now()) {
+    return this.hourlyById.has(id) && this.hourlyRoom(t) !== id;
   }
 
   /**
@@ -51,6 +90,7 @@ export class Channels {
    * its daily set; the rest of the day its name is an ordinary room.
    */
   has(id, t = Date.now()) {
+    if (this.hourlyById.has(id)) return this.hourlyRoom(t) === id;
     const c = this.byId.get(id);
     return !!c && (!c.setOnly || this.slotAt(c, t) != null);
   }
@@ -60,17 +100,20 @@ export class Channels {
    * start/end as wall-clock ms, or null for an unknown channel.
    */
   at(id, t = Date.now()) {
+    if (this.hourlyById.has(id)) {
+      const on = this.hourlyAt(t);
+      if (on.c.id !== id) return null;
+      // Each time round, start about an hour further into the playlist.
+      const list = on.c.tracks;
+      const step = Math.max(1, Math.round(HOUR_MS / (on.c.ms / list.length)));
+      const i = ((on.round * step) % list.length + list.length) % list.length;
+      return { ...playing([...list.slice(i), ...list.slice(0, i)], on.c.ms, on.start, t), closes: on.end };
+    }
     const c = this.byId.get(id);
     if (!c) return null;
     const slot = c.setMs ? this.slotAt(c, t) : null;
     const [tracks, ms, from] = slot != null ? [this.setFor(c, slot), c.setMs, slot] : [c.tracks, c.ms, EPOCH];
-    let start = t - ((t - from) % ms + ms) % ms;
-    for (let i = 0; ; i++) {
-      const track = tracks[i % tracks.length];
-      const end = start + track.sec * 1000;
-      if (end > t) return { track, start, end, next: tracks[(i + 1) % tracks.length], set: slot != null };
-      start = end;
-    }
+    return { ...playing(tracks, ms, from, t), set: slot != null };
   }
 
   /**
@@ -100,10 +143,11 @@ export class Channels {
    * (no song titles anywhere) and what to play, from where.
    */
   music(id, t = Date.now()) {
-    const c = this.byId.get(id);
+    const c = this.byId.get(id) ?? this.hourlyById.get(id);
     const now = this.at(id, t);
     if (!c || !now) return null;
     return {
+      ...(now.closes ? { closes: now.closes } : {}), // the hourly room: when it closes
       label: c.name,
       channel: id,
       bpm: now.track.bpm,
@@ -115,9 +159,16 @@ export class Channels {
     };
   }
 
-  /** For the lobby: every channel with its name and what it plays now. */
+  /**
+   * For the lobby: the hourly room (public: true, closes: ms) first, then
+   * every resident playing now, with its name and tempo.
+   */
   lobby(t = Date.now()) {
-    return this.list.filter((c) => this.has(c.id, t)).map((c) => ({ name: c.id, title: c.name, bpm: this.at(c.id, t).track.bpm }));
+    const on = this.hourlyAt(t);
+    return [
+      ...(on ? [{ name: on.c.id, title: on.c.name, bpm: this.at(on.c.id, t).track.bpm, public: true, closes: on.end }] : []),
+      ...this.list.filter((c) => this.has(c.id, t)).map((c) => ({ name: c.id, title: c.name, bpm: this.at(c.id, t).track.bpm })),
+    ];
   }
 
   /**
@@ -178,6 +229,20 @@ export class Channels {
     res.writeHead(200, { ...head, 'Content-Length': size });
     if (req.method === 'HEAD') res.end(); else createReadStream(file).pipe(res);
     return true;
+  }
+}
+
+/**
+ * A looping playlist (tracks, ms long in all) that started at `from`: the
+ * track playing at time t → { track, start, end, next } (wall-clock ms).
+ */
+function playing(tracks, ms, from, t) {
+  let start = t - ((t - from) % ms + ms) % ms;
+  for (let i = 0; ; i++) {
+    const track = tracks[i % tracks.length];
+    const end = start + track.sec * 1000;
+    if (end > t) return { track, start, end, next: tracks[(i + 1) % tracks.length] };
+    start = end;
   }
 }
 

@@ -82,7 +82,17 @@ const residents = conf.residents.list.map((r) => {
 }).filter((c) => c.tracks.length);
 const channels = residents;
 
-writeFileSync(join(OPUS, 'channels.json'), JSON.stringify({ story: conf.story, channels }, null, 2));
+// The hourly room (issue #37): public, one channel per clock hour, in the
+// order of conf.hourly.rooms; each plays its whole pool, mixed.
+const hourly = (conf.hourly?.rooms ?? []).map((id) => pools.find((c) => c.id === id)).filter(Boolean).map((c) => ({
+  id: c.id,
+  name: c.name,
+  story: c.story,
+  seconds: total(c.tracks),
+  tracks: c.tracks.map(entry),
+}));
+
+writeFileSync(join(OPUS, 'channels.json'), JSON.stringify({ story: conf.story, channels, hourly }, null, 2));
 
 // ---------------------------------------------------------------- credits
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -109,9 +119,10 @@ h1{font-size:24px;margin:0 0 8px}h2{font-size:18px;margin:28px 0 4px}h2 span{col
 section{border-top:1px solid var(--line)}
 </style></head><body><main>
 <h1>Music credits</h1>
-<p class="sub">The resident DJ rooms in <a href="https://dance.wilkinscoffee.be/">Dance With Me</a> play Creative Commons music from <a href="https://ccmixter.org/">ccMixter</a>. Free Mixter Mix is the open room: every day, all day long, it plays every track below, a channel at a time, and new tracks keep joining it. Other residents' daily sets pick from the same list. Thank you to every artist. Each track keeps its own licence; follow a track's link to hear, download or remix it.</p>
+<p class="sub">The music rooms in <a href="https://dance.wilkinscoffee.be/">Dance With Me</a> play Creative Commons music from <a href="https://ccmixter.org/">ccMixter</a>. Every hour one of the channels below is the hourly room, open to everyone, and at the end of the hour the next one takes over. Free Mixter Mix is the open room for invited guests: every day, all day long, it plays every track below, a channel at a time, and new tracks keep joining it. Other residents' daily sets pick from the same list. Thank you to every artist. Each track keeps its own licence; follow a track's link to hear, download or remix it.</p>
 ${residentNote}${sections}
 </main></body></html>
 `);
 
+console.log(`hourly room: ${hourly.map((c) => `${c.id} ${c.tracks.length} tracks ${(c.seconds / 60).toFixed(0)} min`).join(', ')}`);
 console.log(`${residents.length} resident(s): ${residents.map((r) => `${r.id} all day ${r.tracks.length} tracks ${(r.seconds / 3600).toFixed(1)} h, set ${r.set.tracks.length} tracks ${(r.set.seconds / 60).toFixed(0)} min`).join("; ")} → ${OPUS}/channels.json, credits.html`);

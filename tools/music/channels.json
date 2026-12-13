@@ -1,5 +1,5 @@
 {
-  "story": "One pulse, many rooms. Each channel is a tempo, not a genre: whatever is playing, your body already knows the beat. A Bill Evans ballad and a dub plate can share 80 BPM; an acid line and a Bach allegro felt at double time can share 128; jungle and fast bluegrass picking both run at 170. We pick the tracks like a selector does, by feel, so you can drop in any time and just move.",
+  "story": "One pulse, many rooms. Each channel is a tempo, not a genre: whatever is playing, your body already knows the beat. A jazz ballad and a dub plate can share 80 BPM; an acid line and a baroque allegro felt at double time can share 128; jungle and fast bluegrass picking both run at 170. Drop in any time and just move.",
 
   "licences": ["by", "sa", "zero"],
   "licencesWithNc": ["by", "sa", "zero", "nc"],
@@ -46,47 +46,52 @@
     ]
   },
 
+  "hourly": {
+    "about": "Issue #37: the public hourly room. Each clock hour (UTC) the next channel in this list is the open room, for everyone; it closes at the end of its hour.",
+    "rooms": ["morning-coffee", "boom-bap-yard", "kiosk-afternoon", "acid-axis", "two-step", "pressure"]
+  },
+
   "channels": [
     {
       "id": "morning-coffee",
       "name": "Morning Coffee",
       "bpm": [70, 92],
-      "story": "Slow pulse for the first move of the day: jazz piano, a string quartet, dub, trip-hop. Bill Evans and Portishead in the same room, at the same heartbeat.",
+      "story": "70 to 92 BPM, a slow pulse for the first move of the day: jazz piano, classical strings, dub and roots reggae, trip-hop, bossa nova and soul, all at the same resting heartbeat.",
       "genres": ["jazz", "classical", "strings", "piano", "dub", "reggae", "trip_hop", "bossa_nova", "soul"]
     },
     {
       "id": "boom-bap-yard",
       "name": "Boom Bap Yard",
       "bpm": [84, 100],
-      "story": "Head-nod tempo. Golden-era hip hop, roots reggae and funk share a swing, and jungle sits here too at half time.",
+      "story": "84 to 100 BPM, head-nod tempo: boom bap hip hop, roots reggae, ska and funk share a swing, and jungle and drum & bass sit here too at half time.",
       "genres": ["hip_hop", "boom_bap", "reggae", "ska", "funk", "dub", "jungle", "dnb", "soul"]
     },
     {
       "id": "kiosk-afternoon",
       "name": "Kiosk Afternoon",
       "bpm": [108, 124],
-      "story": "A daytime floor by the water: deep house, disco, latin and swing. Easy to step into, hard to leave.",
+      "story": "108 to 124 BPM, a daytime floor: deep and Chicago house, disco, funk, latin and swing, with some bluegrass at the same step. Easy to step into, hard to leave.",
       "genres": ["house", "deep_house", "disco", "funk", "latin", "swing", "swing_jazz", "minimal", "chicago", "bluegrass"]
     },
     {
       "id": "acid-axis",
       "name": "Acid Axis",
       "bpm": [124, 134],
-      "story": "The 303 tempo. Acid, techno and electro, with an orchestral piece or a fast baroque line felt at double time slipping in between.",
+      "story": "124 to 134 BPM, the 303 tempo: acid house, Detroit techno, minimal and electro, with an orchestral piece or a fast baroque line felt at double time slipping in between.",
       "genres": ["acid", "303", "acid_house", "techno", "electro", "minimal", "detroit", "classical", "orchestral", "big_band"]
     },
     {
       "id": "two-step",
       "name": "Two-Step & Strings",
       "bpm": [132, 142],
-      "story": "Garage swing, breaks and half-step dubstep, and bluegrass fiddle tunes at the same canter.",
+      "story": "132 to 142 BPM: UK garage and 2-step swing, breaks, grime and half-step dubstep, and bluegrass fiddle tunes and ragtime at the same canter.",
       "genres": ["2_step", "garage", "breaks", "grime", "dubstep", "bluegrass", "banjo", "fiddle", "ragtime", "swing"]
     },
     {
       "id": "pressure",
       "name": "Pressure",
       "bpm": [160, 178],
-      "story": "Introspekt's top end: jungle, drum & bass and footwork, next to banjo breakdowns and bebop-fast swing.",
+      "story": "160 to 178 BPM, the fast end: jungle, drum & bass and footwork, next to banjo breakdowns, fiddle tunes and bebop-fast swing.",
       "genres": ["jungle", "dnb", "footwork", "juke", "bluegrass", "banjo", "fiddle", "big_band", "swing", "jazz"]
     }
   ]

@@ -35,6 +35,8 @@ export class Schedule {
     // approved, no token; their rooms can't be booked. (now) → bookings.
     this.residents = () => [];
     this.residentKey = '';
+    // Room names nobody can book (the hourly room's): name → its title, or null.
+    this.reservedName = () => null;
     if (file) {
       try {
         const saved = JSON.parse(readFileSync(file, 'utf8'));
@@ -110,6 +112,8 @@ export class Schedule {
     if (error) return { error };
     const resident = this.residents(now).find((b) => b.room === booking.room || normalizeRoomName(b.dj) === booking.room);
     if (resident) return { error: `“${booking.room}” is ${resident.dj}’s room, playing every day. Pick another DJ name.` };
+    const taken = this.reservedName(booking.room);
+    if (taken) return { error: `“${booking.room}” is the name of ${taken}, an hourly music room. Pick another DJ name.` };
     if (this.bookings.filter((b) => b.status === 'pending').length >= MAX_WAITING) {
       return { error: 'Too many requests are waiting for approval — try again later.' };
     }
