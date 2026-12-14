@@ -104,7 +104,7 @@ case "${1:-deploy}" in
   invite)
     # The key is made by the server on first start (server/data/invite-key).
     KEY=$(ssh "$DANCE_HOST" "cat $APP/server/data/invite-key") || { echo "no invite key yet — deploy and start the server first" >&2; exit 1; }
-    echo "The private resident rooms (Free Mixter Mix, DJ Ilkins Mix) at:"
+    echo "The private resident rooms (Free Mixter Mix, Daily DJ Mix) at:"
     echo "  https://${DANCE_SITE:-dance.wilkinscoffee.be}/#invite=$KEY"
     ;;
   stats)
