@@ -23,7 +23,7 @@
   },
 
   "residents": {
-    "about": "What the dance server plays: rooms held by a resident DJ, always playing. The first, Free Mixter Mix, is the open room: a 24-hour daily set of every track we have (no from/genres = all); it stays. Others may come and go; DJ Ilkins Mix plays only during its daily set (setOnly) and is an ordinary room the rest of the day. publish.mjs builds only these; the channels below are the pools the tracks come from (ccmixter-shortlist.mjs).",
+    "about": "What the dance server plays: rooms held by a resident DJ, always playing. The first, Free Mixter Mix, is the open room: a 24-hour daily set of every track we have (no from/genres = all); it stays. Others may come and go; Daily DJ Mix (room dj-ilkins-mix) plays only during its daily set (setOnly) and is an ordinary room the rest of the day. publish.mjs builds only these; the channels below are the pools the tracks come from (ccmixter-shortlist.mjs).",
     "list": [
       {
         "id": "free-mixter-all-day",
@@ -34,7 +34,7 @@
       },
       {
         "id": "dj-ilkins-mix",
-        "dj": "DJ Ilkins Mix",
+        "dj": "Daily DJ Mix",
         "setOnly": true,
         "from": ["acid-axis", "kiosk-afternoon"],
         "genres": ["acid", "303", "acid_house", "tb303", "techno", "electro", "minimal", "detroit"],

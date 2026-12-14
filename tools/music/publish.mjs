@@ -75,7 +75,7 @@ const total = (list) => list.reduce((a, t) => a + t.sec, 0);
 // plays the set: tracks from its pools by genre and tempo, from the top.
 // A resident's set: tracks from its pools by genre and tempo, or every
 // track when it names none (Free Mixter Mix, a 24-hour daily set). A
-// `setOnly` resident (DJ Ilkins Mix) plays nothing outside its set.
+// `setOnly` resident (Daily DJ Mix) plays nothing outside its set.
 const residents = conf.residents.list.map((r) => {
   const all = pools.flatMap((c) => c.tracks);
   const picked = r.from ? all.filter((t) => r.from.includes(t.ch) && r.genres.includes(t.genre) && t.felt >= r.bpm[0] && t.felt <= r.bpm[1]) : all;

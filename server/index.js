@@ -182,7 +182,7 @@ export function startServer({
   home = process.env.HOME_ROOM && process.env.HOME_KEY ? { room: process.env.HOME_ROOM, key: process.env.HOME_KEY } : null,
   // Approves DJ bookings; null = read or create server/data/admin-key.
   adminKey = null,
-  // Shows the private resident rooms (Free Mixter Mix, DJ Ilkins Mix): only
+  // Shows the private resident rooms (Free Mixter Mix, Daily DJ Mix): only
   // phones that sent it see them and may join; null = server/data/invite-key.
   inviteKey = null,
   // Music channels (channels.js): a folder with channels.json and the music;
