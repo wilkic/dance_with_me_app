@@ -23,7 +23,7 @@
   },
 
   "residents": {
-    "about": "What the dance server plays: rooms held by a resident DJ, always playing. The first, Free Mixter Mix, is the open room: a 24-hour daily set of every track we have (no from/genres = all); it stays. Others may come and go; Daily DJ Mix (room dj-ilkins-mix) plays only during its daily set (setOnly) and is an ordinary room the rest of the day. publish.mjs builds only these; the channels below are the pools the tracks come from (ccmixter-shortlist.mjs).",
+    "about": "What the dance server plays: rooms held by a resident DJ, always playing. The first, Free Mixter Mix, is the open room: a 24-hour daily set of every track we have (no from/genres = all); it stays. Others may come and go; Daily DJ Mix plays only during its daily set (setOnly) and is an ordinary room the rest of the day. publish.mjs builds only these; the channels below are the pools the tracks come from (ccmixter-shortlist.mjs).",
     "list": [
       {
         "id": "free-mixter-all-day",
@@ -33,7 +33,7 @@
         "bio": "The first resident selector of Dance With Me, and the one that stays. Other residents may come and go with their own daily sets; this room is booked every day, all day long. Music credits are in the room menu."
       },
       {
-        "id": "dj-ilkins-mix",
+        "id": "daily-dj-mix",
         "dj": "Daily DJ Mix",
         "setOnly": true,
         "from": ["acid-axis", "kiosk-afternoon"],
